@@ -11,7 +11,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, onMounted, ref, shallowRef, watch, onUnmounted } from 'vue'
 import { useI18n } from '../composables/use-i18n-polyfill'
 
 import SubscriptionsTabUi from './SubscriptionsTabUi/SubscriptionsTabUi.vue'
@@ -36,6 +36,10 @@ const errorChannels = ref([])
 const attemptedFetch = ref(false)
 /** @type {import('vue').Ref<number | null>} */
 const lastRemoteRefreshSuccessTimestamp = ref(null)
+/** @type {import('vue').Ref<string>} */
+const loadingMessage = ref('')
+/** @type {import('vue').Ref<number | null>} */
+const loadingIntervalId = ref(null)
 
 let alreadyLoadedRemotely = false
 
@@ -128,6 +132,12 @@ onMounted(() => {
   loadVideosFromRemoteFirstPerWindowSometimes()
 })
 
+onUnmounted(() => {
+  if (loadingIntervalId.value) {
+    clearInterval(loadingIntervalId.value)
+  }
+})
+
 function loadVideosFromRemoteFirstPerWindowSometimes() {
   if (
     !fetchSubscriptionsAutomatically.value ||
@@ -201,7 +211,25 @@ async function loadVideosForSubscriptionsFromRemote() {
   errorChannels.value = []
   const subscriptionUpdates = []
 
-  const videoListFromRemote = (await Promise.all(channelsToLoadFromRemote.map(async (channel) => {
+  const videoListFromRemote = []
+
+  const totalChannels = channelsToLoadFromRemote.length
+
+  loadingMessage.value = t('Subscriptions.loadingChannelsEstimatedTime', {
+    totalChannels,
+  })
+  showToast(loadingMessage.value, 10000)
+
+  let loadedChannelsCount = 0
+  loadingIntervalId.value = setInterval(() => {
+    loadingMessage.value = t('Subscriptions.loadedChannelsProgress', {
+      loadedChannelsCount: loadedChannelsCount,
+      totalChannels,
+    })
+    showToast(loadingMessage.value, 10000)
+  }, 10000)
+
+  for (const channel of channelsToLoadFromRemote) {
     let videos, name, thumbnailUrl
 
     if (!process.env.SUPPORTS_LOCAL_API || backendPreference.value === 'invidious') {
@@ -219,6 +247,7 @@ async function loadVideosForSubscriptionsFromRemote() {
     }
 
     channelCount++
+    loadedChannelsCount++
     const percentageComplete = (channelCount / channelsToLoadFromRemote.length) * 100
     store.commit('setProgressBarPercentage', percentageComplete)
 
@@ -237,13 +266,19 @@ async function loadVideosForSubscriptionsFromRemote() {
       })
     }
 
-    return videos ?? []
-  }))).flat()
+    videoListFromRemote.push(...(videos ?? []))
+  }
 
   videoList.value = updateVideoListAfterProcessing(videoListFromRemote)
   isLoading.value = false
   store.commit('setShowProgressBar', false)
   lastRemoteRefreshSuccessTimestamp.value = Date.now()
+
+  if (loadingIntervalId.value) {
+    clearInterval(loadingIntervalId.value)
+    loadingIntervalId.value = null
+  }
+  showToast(t('Subscriptions.allChannelsLoaded'), 5000)
 
   store.dispatch('batchUpdateSubscriptionDetails', subscriptionUpdates)
 }
