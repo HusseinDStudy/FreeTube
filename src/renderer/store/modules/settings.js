@@ -311,6 +311,7 @@ const state = {
   uiScale: 100,
   userPlaylistsSortBy: 'latest_played_first',
   userHistorySortBy: 'latest_played_first',
+  rssRateLimit: 125,
 }
 
 const sideEffectHandlers = {

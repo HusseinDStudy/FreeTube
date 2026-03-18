@@ -58,6 +58,7 @@ const useRssFeeds = computed(() => store.getters.getUseRssFeeds)
 const fetchSubscriptionsAutomatically = computed(() => store.getters.getFetchSubscriptionsAutomatically)
 
 const activeSubscriptionList = computed(() => store.getters.getActiveProfile.subscriptions)
+const rssRateLimit = computed(() => store.getters.getRssRateLimit)
 
 const cacheEntriesForAllActiveProfileChannels = computed(() => {
   const videoCache = store.getters.getVideoCache
@@ -185,7 +186,7 @@ async function loadVideosForSubscriptionsFromRemote() {
   isLoading.value = true
 
   let useRss = useRssFeeds.value
-  if (channelsToLoadFromRemote.length >= 125 && !useRss) {
+  if (rssRateLimit.value > 0 && channelsToLoadFromRemote.length >= rssRateLimit.value && !useRss) {
     showToast(
       t('Subscriptions["This profile has a large number of subscriptions. Forcing RSS to avoid rate limiting"]'),
       10000

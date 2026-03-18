@@ -24,6 +24,14 @@
           compact
           @change="updateUnsubscriptionPopupStatus"
         />
+        <FtSlider
+          :label="$t('Settings.Subscription Settings.rssRateLimit')"
+          :default-value="rssRateLimit"
+          :min-value="0"
+          :max-value="1000"
+          :step="5"
+          @change="updateRssRateLimit"
+        />
       </div>
       <div class="switchColumn">
         <FtToggleSwitch
@@ -105,6 +113,10 @@ const onlyShowLatestFromChannelNumber = computed(() => store.getters.getOnlyShow
  */
 function updateOnlyShowLatestFromChannelNumber(value) {
   store.dispatch('updateOnlyShowLatestFromChannelNumber', value)
+}
+const rssRateLimit = computed(() => store.getters.getRssRateLimit)
+function updateRssRateLimit(value) {
+  store.dispatch('updateRssRateLimit', value)
 }
 </script>
 
